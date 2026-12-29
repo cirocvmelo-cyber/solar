@@ -1,0 +1,6 @@
+{
+  "name": "SolarControl",
+  "description": "Gestão mensal de geração solar fotovoltaica em autoconsumo remoto (GDII / Lei 14.300) na Neoenergia PE com auditoria de faturas, rateio entre sócios, leitura de PDFs com IA e resumo para WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

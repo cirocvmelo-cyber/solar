@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-solarcon-ca142734-1bdc-416e-8213-a2d5c91fdfe0</string>
+    <string name="recaptcha_site_key" translatable="false">6LelDVMuAAAAAChsgGOLry5rCKc1XxnQu2AYJwBp</string>
+</resources>

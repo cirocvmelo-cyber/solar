@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">SolarControl</string>
+    <string name="auth_hero_content_description">Painéis solares fotovoltaicos iluminados pelo sol no Nordeste</string>
+    <string name="auth_subtitle">Gestão de Geração &amp; Rateio</string>
+    <string name="auth_headline">Controle mensal preciso para sua usina compartilhada</string>
+    <string name="auth_description">Audite faturas de energia solar (GDII / Lei 14.300), gerencie o rateio entre sócios, evite notas duplicadas e envie o resumo no WhatsApp.</string>
+    <string name="auth_google_button">Entrar com Google</string>
+    <string name="auth_seed_notice">Configure suas unidades ou teste com um exemplo demonstrativo</string>
+
+    <string name="nav_dashboard">Painel</string>
+    <string name="nav_import">Lançar</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_whatsapp">WhatsApp</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <string name="cd_toggle_theme">Alternar tema claro ou escuro</string>
+    <string name="cd_previous_month">Mês anterior</string>
+    <string name="cd_next_month">Próximo mês</string>
+    <string name="cd_export_csv">Exportar histórico em CSV</string>
+    <string name="cd_export_pdf">Gerar e compartilhar relatório PDF</string>
+    <string name="cd_copy_whatsapp">Copiar mensagem para WhatsApp</string>
+    <string name="cd_open_whatsapp">Abrir mensagem no WhatsApp</string>
+    <string name="cd_remove_pdf">Remover PDF selecionado</string>
+    <string name="cd_remove_meter">Remover medidor</string>
+    <string name="cd_remove_email">Remover e-mail de sócio</string>
+    <string name="cd_close_dialog">Fechar detalhes</string>
+    <string name="cd_sign_out">Sair da conta Google</string>
+
+    <string name="loading_workspace">Sincronizando dados solares…</string>
+    <string name="error_retry">Tentar novamente</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_delete">Apagar</string>
+    <string name="cd_delete_unit">Apagar unidade consumidora</string>
+    <string name="action_close">Fechar</string>
+</resources>

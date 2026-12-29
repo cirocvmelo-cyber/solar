@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "SolarWorkspace": {
+      "title": "SolarWorkspace",
+      "description": "Shared solar partnership workspace for Ciro and João containing configuration, editable consumer units, and partner access lists.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "UID of the Google user who created the workspace" },
+        "memberUids": { "type": "array", "description": "Bounded list of member Google UIDs (max 10)" },
+        "allowedEmails": { "type": "array", "description": "Bounded list of lowercase invited partner emails (max 10)" },
+        "partnerCiroName": { "type": "string", "description": "Display name for partner 1 (Ciro)" },
+        "partnerJoaoName": { "type": "string", "description": "Display name for partner 2 (João)" },
+        "investedAmountBrl": { "type": "number", "description": "Total solar system investment in BRL (0 disables amortization)" },
+        "amortizationScope": { "type": "string", "enum": ["BV_ONLY", "TOTAL_NET"], "description": "Amortization calculation basis" },
+        "siteMaintenanceQuotaBrl": { "type": "number", "description": "Full monthly maintenance quota for Chã Grande site in BRL" },
+        "units": { "type": "array", "description": "Editable list of registered consumer units (max 10)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "ownerUid",
+        "memberUids",
+        "allowedEmails",
+        "partnerCiroName",
+        "partnerJoaoName",
+        "investedAmountBrl",
+        "amortizationScope",
+        "siteMaintenanceQuotaBrl",
+        "units",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonthlyCycle": {
+      "title": "MonthlyCycle",
+      "description": "Audited monthly GDII solar billing cycle containing generation, 3 consumer unit bills, microgeneration summary, and settlement status.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Denormalized workspace owner UID" },
+        "memberUids": { "type": "array", "description": "Denormalized workspace member UIDs (max 10)" },
+        "allowedEmails": { "type": "array", "description": "Denormalized workspace allowed emails (max 10)" },
+        "referenceMonth": { "type": "string", "description": "Reference month in MM/YYYY format" },
+        "sortKey": { "type": "string", "description": "Sortable key in YYYY-MM format" },
+        "status": { "type": "string", "enum": ["FECHADO", "PARCIAL"], "description": "Closing status of the monthly cycle" },
+        "transferPaid": { "type": "boolean", "description": "Whether João to Ciro reimbursement has been settled" },
+        "totalInjectedKwh": { "type": "number", "description": "Total energy injected by the generator in kWh" },
+        "microReport": { "type": "object", "description": "Optional summary extracted from Neoenergia Microgeneration Report" },
+        "bills": { "type": "object", "description": "Map of consumer unit bills keyed by unitKey (CHA_GRANDE, BOA_VIAGEM, CASA_AMARELA)" },
+        "auditNote": { "type": "string", "description": "Optional human/system audit note explaining tariff differences or observations" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "ownerUid",
+        "memberUids",
+        "allowedEmails",
+        "referenceMonth",
+        "sortKey",
+        "status",
+        "transferPaid",
+        "totalInjectedKwh",
+        "bills",
+        "auditNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "SolarWorkspace" },
+      "description": "Shared SolarControl partnership workspace storing configuration, partners, and consumer units."
+    },
+    "/workspaces/{workspaceId}/cycles/{cycleId}": {
+      "schema": { "$ref": "MonthlyCycle" },
+      "description": "Monthly audited solar generation, billing, and partner settlement cycles."
+    }
+  }
+}

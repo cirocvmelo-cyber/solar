@@ -1,0 +1,215 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() &&
+             request.auth.token.email is string &&
+             request.auth.token.email_verified == true;
+    }
+
+    function userEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBoundedStringList(lst, maxSize) {
+      return lst is list &&
+             lst.size() <= maxSize &&
+             (lst.size() == 0 || lst[0] is string);
+    }
+
+    function isWorkspaceMember(data) {
+      return isSignedIn() && (
+        request.auth.uid in data.memberUids ||
+        (isEmailVerified() && userEmailLower() in data.allowedEmails)
+      );
+    }
+
+    function isParentWorkspaceMember(workspaceId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+             isWorkspaceMember(get(/databases/$(database)/documents/workspaces/$(workspaceId)).data);
+    }
+
+    function isValidUnitEntry(unit) {
+      return unit is map &&
+             unit.unitKey is string && unit.unitKey.size() >= 1 && unit.unitKey.size() <= 40 &&
+             unit.displayName is string && unit.displayName.size() >= 1 && unit.displayName.size() <= 80 &&
+             unit.ucFormatted is string && unit.ucFormatted.size() <= 40 &&
+             unit.ucMicrogen is string && unit.ucMicrogen.size() <= 40 &&
+             unit.clientCode is string && unit.clientCode.size() <= 40 &&
+             unit.address is string && unit.address.size() <= 240 &&
+             unit.tariffClass is string && unit.tariffClass.size() <= 100 &&
+             unit.supplyType is string && unit.supplyType.size() <= 100 &&
+             unit.currentMeter is string && unit.currentMeter.size() <= 40 &&
+             unit.quotaPercent is number && unit.quotaPercent >= 0 && unit.quotaPercent <= 100 &&
+             unit.avgReadingDay is int && unit.avgReadingDay >= 1 && unit.avgReadingDay <= 31 &&
+             unit.financialRole is string && unit.financialRole.size() <= 200;
+    }
+
+    function isValidWorkspace(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isBoundedStringList(data.memberUids, 10) && data.memberUids.size() >= 1 &&
+             isBoundedStringList(data.allowedEmails, 10) &&
+             data.partnerCiroName is string && data.partnerCiroName.size() >= 1 && data.partnerCiroName.size() <= 60 &&
+             data.partnerJoaoName is string && data.partnerJoaoName.size() >= 1 && data.partnerJoaoName.size() <= 60 &&
+             data.investedAmountBrl is number && data.investedAmountBrl >= 0 && data.investedAmountBrl <= 100000000 &&
+             data.amortizationScope in ['BV_ONLY', 'TOTAL_NET'] &&
+             data.siteMaintenanceQuotaBrl is number && data.siteMaintenanceQuotaBrl >= 0 && data.siteMaintenanceQuotaBrl <= 1000000 &&
+             data.units is list && data.units.size() <= 10 &&
+             (data.units.size() == 0 || isValidUnitEntry(data.units[0])) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCycle(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isBoundedStringList(data.memberUids, 10) && data.memberUids.size() >= 1 &&
+             isBoundedStringList(data.allowedEmails, 10) &&
+             data.referenceMonth is string && data.referenceMonth.matches('^[0-9]{2}/[0-9]{4}$') &&
+             data.sortKey is string && data.sortKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.status in ['FECHADO', 'PARCIAL'] &&
+             data.transferPaid is bool &&
+             data.totalInjectedKwh is number && data.totalInjectedKwh >= 0 && data.totalInjectedKwh <= 1000000 &&
+             (!('microReport' in data) || data.microReport == null || data.microReport is map) &&
+             data.bills is map && data.bills.size() <= 5 &&
+             data.auditNote is string && data.auditNote.size() <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- WORKSPACES ---
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && resource != null && isWorkspaceMember(existing());
+      allow list: if isWorkspaceMember(existing());
+
+      allow create: if isSignedIn() &&
+                       isValidId(workspaceId) &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'memberUids', 'allowedEmails',
+                         'partnerCiroName', 'partnerJoaoName',
+                         'investedAmountBrl', 'amortizationScope',
+                         'siteMaintenanceQuotaBrl', 'units',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'memberUids', 'allowedEmails',
+                         'partnerCiroName', 'partnerJoaoName',
+                         'investedAmountBrl', 'amortizationScope',
+                         'siteMaintenanceQuotaBrl', 'units',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       isValidWorkspace(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(workspaceId) &&
+                       isValidWorkspace(incoming()) &&
+                       isWorkspaceMember(existing()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Member updates settings, units, or allowedEmails
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'partnerCiroName', 'partnerJoaoName',
+                            'investedAmountBrl', 'amortizationScope',
+                            'siteMaintenanceQuotaBrl', 'units',
+                            'allowedEmails', 'updatedAt'
+                          ])) ||
+                         // Action 2: Invited verified partner joins memberUids
+                         (isEmailVerified() &&
+                          userEmailLower() in existing().allowedEmails &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'updatedAt'
+                          ])) ||
+                         // Action 3: Owner manages memberUids directly
+                         (existing().ownerUid == request.auth.uid &&
+                          incoming().ownerUid in incoming().memberUids &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'allowedEmails', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(workspaceId) &&
+                       existing().ownerUid == request.auth.uid;
+
+      // --- MONTHLY CYCLES ---
+      match /cycles/{cycleId} {
+        allow get: if isValidId(workspaceId) &&
+                      isValidId(cycleId) &&
+                      (
+                        (resource != null && isWorkspaceMember(existing())) ||
+                        (resource == null && isParentWorkspaceMember(workspaceId))
+                      );
+        allow list: if isValidId(workspaceId) &&
+                       isWorkspaceMember(existing());
+
+        allow create: if isSignedIn() &&
+                         isValidId(workspaceId) &&
+                         isValidId(cycleId) &&
+                         isParentWorkspaceMember(workspaceId) &&
+                         incoming().keys().hasAll([
+                           'ownerUid', 'memberUids', 'allowedEmails',
+                           'referenceMonth', 'sortKey', 'status',
+                           'transferPaid', 'totalInjectedKwh',
+                           'bills', 'auditNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'ownerUid', 'memberUids', 'allowedEmails',
+                           'referenceMonth', 'sortKey', 'status',
+                           'transferPaid', 'totalInjectedKwh',
+                           'microReport', 'bills', 'auditNote',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCycle(incoming()) &&
+                         isWorkspaceMember(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(workspaceId) &&
+                         isValidId(cycleId) &&
+                         isValidCycle(incoming()) &&
+                         isWorkspaceMember(existing()) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'referenceMonth', 'sortKey', 'status',
+                           'transferPaid', 'totalInjectedKwh',
+                           'microReport', 'bills', 'auditNote',
+                           'memberUids', 'allowedEmails', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(workspaceId) &&
+                         isValidId(cycleId) &&
+                         isWorkspaceMember(existing());
+      }
+    }
+  }
+}
